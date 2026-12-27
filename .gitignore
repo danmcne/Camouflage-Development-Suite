@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+kill_log/
+notes.local.md
+
+# background photos from the web, licences not checked
+backgrounds/*
+!backgrounds/green-leaves.jpg
+!backgrounds/yellow-juniper.jpg

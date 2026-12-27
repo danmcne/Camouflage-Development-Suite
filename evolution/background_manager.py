@@ -10,6 +10,17 @@ import numpy as np
 SUPPORTED_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".tiff", ".webp"}
 
 
+def visible_region(img: np.ndarray, W: int, H: int) -> np.ndarray:
+    """The part of img that a W x H view shows when the image is scaled to cover
+    the view and centred (Qt's KeepAspectRatioByExpanding, as the moth canvas
+    draws it): the whole image, cut down only in the direction the shapes differ."""
+    h, w = img.shape[:2]
+    s = max(W / w, H / h)
+    cw, ch = min(w, round(W / s)), min(h, round(H / s))
+    x0, y0 = (w - cw) // 2, (h - ch) // 2
+    return img[y0:y0 + ch, x0:x0 + cw]
+
+
 class BackgroundManager:
     def __init__(self):
         self._paths: list[str] = []
@@ -58,6 +69,24 @@ class BackgroundManager:
             if img is None:
                 return None
             img = self._resize_cover(img, size)
+            self._cache[cache_key] = img
+        return self._cache[cache_key]
+
+    def get_whole(self, index: int, max_side: int = 2048) -> np.ndarray | None:
+        """The image uncropped, shrunk if needed so its longer side is at most
+        max_side (cached)."""
+        if not self._paths or index >= len(self._paths):
+            return None
+        path = self._paths[index]
+        cache_key = f"{path}@whole{max_side}"
+        if cache_key not in self._cache:
+            img = cv2.imread(path)
+            if img is None:
+                return None
+            s = max_side / max(img.shape[:2])
+            if s < 1:
+                img = cv2.resize(img, (round(img.shape[1] * s), round(img.shape[0] * s)),
+                                 interpolation=cv2.INTER_AREA)
             self._cache[cache_key] = img
         return self._cache[cache_key]
 

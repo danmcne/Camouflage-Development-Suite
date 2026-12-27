@@ -26,10 +26,11 @@ def bgr_to_qpixmap(img: np.ndarray, max_size: int | None = None) -> QPixmap:
 def qpixmap_to_bgr(pixmap: QPixmap) -> np.ndarray:
     """Convert a QPixmap back to uint8 BGR NumPy array."""
     qimg = pixmap.toImage().convertToFormat(QImage.Format.Format_RGB888)
-    w, h = qimg.width(), qimg.height()
+    w, h, stride = qimg.width(), qimg.height(), qimg.bytesPerLine()
     ptr = qimg.bits()
-    ptr.setsize(h * w * 3)
-    arr = np.frombuffer(ptr, dtype=np.uint8).reshape((h, w, 3)).copy()
+    ptr.setsize(h * stride)                 # rows are padded to 4 bytes
+    arr = np.frombuffer(ptr, dtype=np.uint8).reshape((h, stride))[:, :w * 3]
+    arr = arr.reshape((h, w, 3)).copy()
     return cv2.cvtColor(arr, cv2.COLOR_RGB2BGR)
 
 

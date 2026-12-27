@@ -21,6 +21,9 @@ class CamoPattern:
     image: Optional[np.ndarray] = None
     fitness: float = 0.0
     generation: int = 0
+    # how it entered this generation: random (fresh population), hint (no longer made), immigrant,
+    # child, carried (interactive survivor shown again) or elite (automatic mode)
+    origin: str = "random"
     uid: str = ""
 
     # Layer 2 (optional)

@@ -13,9 +13,9 @@ PaletteImageViewer  – tab widget of ImagePickerWidgets (Output + source images
 _PaletteEditor      – everything the user touches on the left panel:
                         • colour count + preset picker
                         • swatch grid
-                        • Add images / Clear / count label
+                        • Add images / Evolution view / Clear / count label
                         • Pick mode toggle + all extraction buttons
-                      Signals: changed, pick_mode_toggled, add_images_requested,
+                      Signals: changed, pick_mode_toggled, add_images_requested, add_view_requested,
                                clear_images_requested, extraction_requested(str, int)
 
 ColorPanel          – outer widget with Layer 1 / Layer 2 tabs.
@@ -23,6 +23,8 @@ ColorPanel          – outer widget with Layer 1 / Layer 2 tabs.
 """
 from __future__ import annotations
 import os
+import tempfile
+import cv2
 import numpy as np
 
 from PyQt6.QtWidgets import (
@@ -275,12 +277,14 @@ class _PaletteEditor(QWidget):
       changed(ColorPalette)
       pick_mode_toggled(bool)
       add_images_requested()
+      add_view_requested()
       clear_images_requested()
       extraction_requested(str, int)   method_name, n_colors
     """
     changed               = pyqtSignal(object)
     pick_mode_toggled     = pyqtSignal(bool)
     add_images_requested  = pyqtSignal()
+    add_view_requested    = pyqtSignal()
     clear_images_requested= pyqtSignal()
     extraction_requested  = pyqtSignal(str, int)   # method, n_colors
 
@@ -359,6 +363,12 @@ class _PaletteEditor(QWidget):
         add_btn.setToolTip("Add up to 10 source images for colour picking / extraction.")
         add_btn.clicked.connect(self.add_images_requested)
         r2.addWidget(add_btn)
+        view_btn = QPushButton("🧬 Evolution view")
+        view_btn.setToolTip("Add the part of the Evolution background that moths are seen\n"
+                            "against (as last shown on the Evolution tab), without the\n"
+                            "vision filter. Extract from it alone to match what is seen.")
+        view_btn.clicked.connect(self.add_view_requested)
+        r2.addWidget(view_btn)
         clr_btn = QPushButton("🗑 Clear")
         clr_btn.setToolTip("Remove all uploaded source images.")
         clr_btn.clicked.connect(self.clear_images_requested)
@@ -530,8 +540,13 @@ class ColorPanel(QWidget):
         for ed in (self._ed1, self._ed2):
             ed.pick_mode_toggled.connect(self._on_pick_mode_toggled)
             ed.add_images_requested.connect(self._on_add_images)
+            ed.add_view_requested.connect(self._on_add_view)
             ed.clear_images_requested.connect(self._on_clear_images)
             ed.extraction_requested.connect(self._on_extraction_requested)
+
+        self.view_provider = None    # set by MainWindow: EvolutionPanel.view_background
+        self._view_dir     = None
+        self._extractions: dict[int, dict] = {}   # layer -> last extraction, for the kill log
 
         self._layer_tabs = QTabWidget()
         self._layer_tabs.addTab(self._ed1, "Layer 1")
@@ -575,6 +590,25 @@ class ColorPanel(QWidget):
         self._ed1.update_image_count(n)
         self._ed2.update_image_count(n)
 
+    def _on_add_view(self):
+        view = self.view_provider() if self.view_provider else None
+        if view is None:
+            QMessageBox.information(self, "No background",
+                                    "Choose a background on the Evolution tab first.")
+            return
+        if self._viewer.get_image_count() >= 10:
+            QMessageBox.information(self, "Limit reached",
+                                    "Maximum 10 source images. Clear some first.")
+            return
+        name, img = view
+        self._view_dir = self._view_dir or tempfile.mkdtemp(prefix="camo_view_")
+        path = os.path.join(self._view_dir, f"{name}-view-{img.shape[1]}x{img.shape[0]}.png")
+        cv2.imwrite(path, img)
+        self._viewer.add_images([path])
+        n = self._viewer.get_image_count()
+        self._ed1.update_image_count(n)
+        self._ed2.update_image_count(n)
+
     def _on_clear_images(self):
         self._viewer.clear_images()
         self._ed1.update_image_count(0)
@@ -602,7 +636,15 @@ class ColorPanel(QWidget):
         except Exception as e:
             QMessageBox.warning(self, "Extraction failed", str(e))
             return
-        self._active_editor().apply_new_palette(new_pal)
+        editor = self._active_editor()
+        editor.apply_new_palette(new_pal)
+        self._extractions[self._layer_tabs.currentIndex()] = dict(
+            method=method, n=n_colors, sources=[os.path.basename(p) for p in paths],
+            colors=list(editor.get_palette()))
+
+    def last_extraction(self, layer: int = 0) -> dict | None:
+        """The last extraction applied to a layer's palette (method, n, sources, colors)."""
+        return self._extractions.get(layer)
 
     # ── public API ────────────────────────────────────────────────────────────
 

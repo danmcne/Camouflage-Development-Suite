@@ -245,6 +245,8 @@ class MainWindow(QMainWindow):
         # Give evo panel direct access to gen panel so _on_run always reads
         # the freshest locked-params (even if lock_changed wasn't fired yet)
         self._evo_panel._gen_panel_ref = self._gen_panel
+        self._color_panel.view_provider = self._evo_panel.view_background
+        self._evo_panel._extraction_provider = self._color_panel.last_extraction
 
         self._evo_panel.candidate_chosen.connect(self._on_candidate_chosen)
         self._evo_panel.wants_fullwidth.connect(self._on_evo_fullwidth)

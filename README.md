@@ -47,13 +47,16 @@ Any two generators can be composited with five blend modes (Normal, Multiply, Sc
 
 Patterns are displayed as moth thumbnails scattered over the full background image — the natural metaphor for camouflage selection.
 
-**Interactive mode:** click moths you can see easily to kill them; survivors breed the next generation.  
+**Interactive mode:** click moths you can see easily to kill them; a killed moth disappears, and right-click undoes the last kill. Survivors all breed equally (the automatic score plays no part), and up to half the population is carried over unchanged to be judged again beside the new children. If every moth is killed, the next generation is a fresh random one. Moths are round, because straight edges give any pattern away.  
 **Automatic mode:** fitness is computed from colour histogram similarity, texture (SSIM / normalised cross-correlation), and edge disruption against the background.
 
-- Adjustable moth size (50–250 px)
+- Adjustable moth size (50–250 px); moths never overlap, and the panel shows how much of the view they cover, warning above 25%
 - Configurable population size and fitness weights
+- Heavy-tailed mutation: usually one or two settings change, mostly by a little, sometimes several or far; values reflect off their limits. Every later generation also gets fresh random moths (1 in 8), which keep the population varied and give a baseline to compare evolved moths against
 - Background image collection (folder or individual files) with random selection during automatic evolution
 - Generates in a background thread; Stop button cleanly aborts (including long-running fractal computations)
+
+**Kill log:** every kill and revive in kill mode is recorded in `kill_log/`, one JSON-lines file per session. Each record has the time since the generation appeared, the scene as it was first shown, the background on its own, the moth positions and shape, each moth's pattern, generator, parameters and scores, and the moths kept at **Next generation**. Images are stored once each in `kill_log/images/`. A generation nobody clicks on is not logged. The records are for testing which automatic fitness measure predicts what a person kills first. `tests/check_evolution_tab.py` checks the tab and the log offscreen.
 
 ### Export
 
@@ -101,10 +104,10 @@ sudo apt install libxcb-cursor0 libxcb-xinerama0
 
 ## Quick Start
 
-1. **Choose a palette** on the Palette tab — start with a preset or extract colours from a reference image.
+1. **Choose a palette** on the Palette tab — start with a preset or extract colours from a reference image. For evolution, **🧬 Evolution view** adds the part of the chosen background that the moths are seen against; extract from it alone.
 2. **Pick a generator** on the Generator tab, adjust parameters, and click **Generate**.
 3. **Add a background image** via the Backgrounds menu (or the Evolution tab's left panel).
-4. **Switch to the Evolution tab** to scatter moths over your background. Click **Seed & Run**, then kill the visible ones and click **Next generation**.
+4. **Switch to the Evolution tab** to scatter moths over your background. Click **Seed & Run**, then kill the visible ones and click **Next generation**. Generation 0 is drawn at random; settings locked on the Generator tab keep the values set there.
 5. Click any moth to send its pattern to the preview pane. Use **File → Export** to save at full resolution.
 
 ---
@@ -172,7 +175,11 @@ camouflage_dev/
 │   └── collage.py
 ├── evolution/
 │   ├── population.py           Population manager (selection, crossover, mutation)
-│   └── background_manager.py  Background image collection and caching
+│   ├── background_manager.py  Background image collection and caching
+│   └── kill_log.py             Record of kills, scenes and selections
+├── tests/
+│   ├── check_evolution_tab.py  Offscreen check of the Evolution tab and kill log
+│   └── check_population.py     Check of selection, first draw and label settings
 ├── ui/
 │   ├── main_window.py          Top-level window and signal wiring
 │   ├── color_panel.py          Palette tab
