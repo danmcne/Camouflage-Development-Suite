@@ -14,9 +14,9 @@ The user's own observation (April 2026): interactive evolution gives good camouf
 
 ## Where we are
 
-The work of 10–12 December 2026 was published as one commit. The session logs (`kill_log/`) and most
-background photos are not in the repository: the photos come from the web and their licences have
-not been checked.
+The work of 10–12 December 2026 was published as one commit. The session logs (`kill_log/`) and the
+background photos (`backgrounds/`) are not in the repository: the photos are other people's and
+their licences have not been checked.
 
 | Date | What | Where |
 |---|---|---|

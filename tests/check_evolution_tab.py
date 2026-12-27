@@ -1,7 +1,7 @@
 """
 Check the Evolution tab and its kill log, offscreen.
 
-Runs Urban Geometric over a bundled photo, resized to a wide one, and checks that
+Runs Urban Geometric over a made-up wide background (coloured blotches) and checks that
   - nothing is logged before the first click;
   - the canvas shows the whole background, cut down only where its shape
     differs from the canvas's, and the Palette tab's "Evolution view" source
@@ -141,9 +141,9 @@ def check_view(bgm):
 def main():
     log_dir = tempfile.mkdtemp(prefix="kill_log_check_")
     bgm = BackgroundManager()
-    photo = cv2.imread(os.path.join(ROOT, "backgrounds", "green-leaves.jpg"))
+    blotches = np.random.default_rng(0).integers(0, 256, (16, 24, 3), np.uint8)
     wide = os.path.join(log_dir, "wide.png")                 # wider than tall, so a square load shows
-    cv2.imwrite(wide, cv2.resize(photo, (1200, 800), interpolation=cv2.INTER_AREA))
+    cv2.imwrite(wide, cv2.resize(blotches, (1200, 800), interpolation=cv2.INTER_CUBIC))
     bgm.add_file(wide)
     check_hint_start(bgm)
     check_view(bgm)
